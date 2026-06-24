@@ -1,0 +1,13 @@
+Дата: 2026-05-17 20:15:45
+Модель: bert-base-multilingual-cased
+
+              precision    recall  f1-score   support
+
+   Безопасно     0.8376    0.9169    0.8755      2166
+     Буллинг     0.9082    0.8222    0.8630      2165
+
+    accuracy                         0.8695      4331
+   macro avg     0.8729    0.8695    0.8692      4331
+weighted avg     0.8729    0.8695    0.8693      4331
+
+ROC-AUC: 0.9345

@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Детектор кибербуллинга</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: #f0f2f5;
+  color: #1a1a1a;
+  min-height: 100vh;
+}
+
+/* HEADER */
+.header {
+  background: #1b2a4a;
+  padding: 14px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.header-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-logo span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.header-logo small {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+/* Переключатель языка */
+.lang-switch {
+  display: flex;
+  background: rgba(255,255,255,0.08);
+  border-radius: 6px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.lang-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.03em;
+}
+
+.lang-btn.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+.lang-btn:hover:not(.active) {
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+}
+
+/* MAIN */
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+}
+
+/* Page title */
+.page-title {
+  margin-bottom: 28px;
+}
+
+.page-title h1 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1b2a4a;
+  margin-bottom: 6px;
+}
+
+.page-title p {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* Card */
+.card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  margin-bottom: 16px;
+}
+
+.card-header {
+  padding: 13px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.card-body {
+  padding: 20px;
+}
+
+/* Textarea */
+textarea {
+  width: 100%;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1a1a1a;
+  resize: vertical;
+  min-height: 200px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  background: #fefefe;
+}
+
+textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+
+.textarea-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Button */
+.btn-analyze {
+  width: 100%;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 13px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.btn-analyze:hover:not(:disabled) {
+  background: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+}
+
+.btn-analyze:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.spinner {
+  display: none;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Error */
+.error-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: #dc2626;
+  font-size: 13px;
+  display: none;
+  margin-top: 12px;
+}
+
+/* RESULTS */
+#results { display: none; }
+
+/* Verdict */
+.verdict-card {
+  border-radius: 10px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1.5px solid transparent;
+  animation: fadeUp 0.3s ease;
+}
+
+.verdict-card.safe     { background: #f0fdf4; border-color: #bbf7d0; }
+.verdict-card.warning  { background: #fffbeb; border-color: #fde68a; }
+.verdict-card.danger   { background: #fff7ed; border-color: #fed7aa; }
+.verdict-card.critical { background: #fef2f2; border-color: #fecaca; }
+
+.verdict-icon { font-size: 28px; flex-shrink: 0; }
+
+.verdict-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+
+.verdict-text {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.verdict-card.safe     .verdict-text { color: #15803d; }
+.verdict-card.warning  .verdict-text { color: #b45309; }
+.verdict-card.danger   .verdict-text { color: #c2410c; }
+.verdict-card.critical .verdict-text { color: #dc2626; }
+
+/* Stats */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-box {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  animation: fadeUp 0.3s ease backwards;
+}
+
+.stat-box:nth-child(2) { animation-delay: 0.05s; }
+.stat-box:nth-child(3) { animation-delay: 0.1s; }
+
+.stat-num {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: #1b2a4a;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-lbl {
+  font-size: 11px;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+/* Table */
+.result-table {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  animation: fadeUp 0.3s ease backwards;
+  animation-delay: 0.15s;
+}
+
+.tbl-head {
+  display: grid;
+  grid-template-columns: 1fr 100px 90px;
+  gap: 12px;
+  padding: 10px 18px;
+  background: #1b2a4a;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.tbl-row {
+  display: grid;
+  grid-template-columns: 1fr 100px 90px;
+  gap: 12px;
+  padding: 11px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  align-items: center;
+  transition: background 0.1s;
+}
+
+.tbl-row:last-child { border-bottom: none; }
+.tbl-row:hover { background: #f8fafc; }
+.tbl-row.bully { background: #fff5f5; }
+.tbl-row.bully:hover { background: #fee2e2; }
+
+.tbl-text { font-size: 13px; color: #1a1a1a; line-height: 1.5; }
+
+.tbl-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.tbl-row.bully       .tbl-status { color: #dc2626; }
+.tbl-row.bully       .sdot       { background: #dc2626; }
+.tbl-row:not(.bully) .tbl-status { color: #16a34a; }
+.tbl-row:not(.bully) .sdot       { background: #16a34a; }
+
+.tbl-prob {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.tbl-row.bully       .tbl-prob { color: #dc2626; }
+.tbl-row:not(.bully) .tbl-prob { color: #16a34a; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.footer {
+  margin-top: 48px;
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 600px) {
+  .stats-row { grid-template-columns: repeat(3, 1fr); }
+  .tbl-head, .tbl-row { grid-template-columns: 1fr 80px; }
+  .tbl-head > :last-child, .tbl-row > :last-child { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-logo">
+      <div>
+        <span data-i18n="headerTitle">Детектор кибербуллинга</span>
+        <small data-i18n="headerSub">Дипломный проект · 2025</small>
+      </div>
+    </div>
+    <div class="lang-switch">
+      <button class="lang-btn active" id="btnRU" onclick="setLang('ru')">RU</button>
+      <button class="lang-btn"        id="btnEN" onclick="setLang('en')">EN</button>
+      <button class="lang-btn"        id="btnKZ" onclick="setLang('kz')">ҚАЗ</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="page-title">
+    <h1 data-i18n="pageTitle">Анализ текста на признаки кибербуллинга</h1>
+    <p data-i18n="pageDesc">Введите текст на русском или английском языке. Система проверит каждое предложение и определит наличие кибербуллинга.</p>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start;">
+
+  <div class="card">
+    <div class="card-header" data-i18n="inputTitle">Введите текст</div>
+    <div class="card-body">
+      <textarea id="inputText"
+        placeholder="Введите или вставьте текст здесь..."
+        data-i18n-placeholder="inputPlaceholder"
+        oninput="updateCount()"></textarea>
+      <div class="textarea-meta">
+        <span id="charCount">0 символов</span>
+        <span data-i18n="ctrlHint">Ctrl+Enter — анализировать</span>
+      </div>
+      <div class="error-box" id="errorBox"></div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+        <span id="btnText" data-i18n="btnAnalyze">Анализировать</span>
+        <div class="spinner" id="spinner"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- О модели -->
+  <div class="card">
+    <div class="card-header" data-i18n="sideTitle">О модели</div>
+    <div class="card-body" style="padding: 16px 20px;">
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;" data-i18n="siArch">Архитектура</div>
+        <div style="font-size:12.5px;color:#334155;"><code style="font-family:'JetBrains Mono',monospace;font-size:11px;background:#eff6ff;color:#2563eb;padding:2px 6px;border-radius:4px;">bert-base-multilingual-cased</code></div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:12px 0;"/>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;" data-i18n="siTask">Задача</div>
+        <div style="font-size:12.5px;color:#334155;" data-i18n="siTaskVal">Бинарная классификация: буллинг / не буллинг</div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:12px 0;"/>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;" data-i18n="siData">Датасеты</div>
+        <div style="font-size:12.5px;color:#334155;" data-i18n="siDataVal">Russian Toxic Comments (labeled.csv) + Cyberbullying Tweets (Kaggle)</div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:12px 0;"/>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;" data-i18n="siMethod">Метод</div>
+        <div style="font-size:12.5px;color:#334155;" data-i18n="siMethodVal">Текст разбивается на предложения, каждое классифицируется отдельно</div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:12px 0;"/>
+
+      <div>
+        <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;" data-i18n="siMetrics">Метрики модели</div>
+        <div style="font-size:12px;">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e8ecf0;">
+            <span style="color:#64748b;">Accuracy</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-weight:500;">~90%</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e8ecf0;">
+            <span style="color:#64748b;">F1-score</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-weight:500;">~0.90</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e8ecf0;">
+            <span style="color:#64748b;">Threshold</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-weight:500;">0.85</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;">
+            <span style="color:#64748b;">Max tokens</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-weight:500;">128</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  </div>
+
+  <div id="results">
+
+    <div class="verdict-card" id="verdictCard">
+      <div class="verdict-icon" id="verdictIcon"></div>
+      <div>
+        <div class="verdict-label" data-i18n="verdictLabel">Итоговый вердикт</div>
+        <div class="verdict-text" id="verdictText"></div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="sPct">—</div>
+        <div class="stat-lbl" data-i18n="statPct">Доля буллинга</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="sBully">—</div>
+        <div class="stat-lbl" data-i18n="statDanger">Опасных предложений</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="sTotal">—</div>
+        <div class="stat-lbl" data-i18n="statTotal">Всего предложений</div>
+      </div>
+    </div>
+
+    <div class="result-table">
+      <div class="tbl-head">
+        <div data-i18n="colText">Предложение</div>
+        <div data-i18n="colStatus">Статус</div>
+        <div style="text-align:right" data-i18n="colProb">Вероятность</div>
+      </div>
+      <div id="tblBody"></div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <span data-i18n="footer">Дипломный проект · 2025</span>
+  </div>
+
+</div>
+
+<script>
+const T = {
+  ru: {
+    headerTitle:      "Детектор кибербуллинга",
+    headerSub:        "Дипломный проект · 2025",
+    pageTitle:        "Анализ текста на признаки кибербуллинга",
+    pageDesc:         "Введите текст на русском или английском языке. Система проверит каждое предложение и определит наличие кибербуллинга.",
+    inputTitle:       "Введите текст",
+    inputPlaceholder: "Введите или вставьте текст здесь...",
+    charCount:        "{n} символов",
+    ctrlHint:         "Ctrl+Enter — анализировать",
+    btnAnalyze:       "Анализировать",
+    sideTitle:        "О модели",
+    siArch:           "Архитектура",
+    siTask:           "Задача",
+    siTaskVal:        "Бинарная классификация: буллинг / не буллинг",
+    siData:           "Датасеты",
+    siDataVal:        "Russian Toxic Comments (labeled.csv) + Cyberbullying Tweets (Kaggle)",
+    siMethod:         "Метод",
+    siMethodVal:      "Текст разбивается на предложения, каждое классифицируется отдельно",
+    siMetrics:        "Метрики модели",
+    verdictLabel:     "Итоговый вердикт",
+    statPct:          "Доля буллинга",
+    statDanger:       "Опасных предложений",
+    statTotal:        "Всего предложений",
+    colText:          "Предложение",
+    colStatus:        "Статус",
+    colProb:          "Вероятность",
+    footer:           "Дипломный проект · 2025",
+    statusBully:      "Буллинг",
+    statusSafe:       "Безопасно",
+    verdicts: {
+      safe:     "Признаки кибербуллинга не обнаружены",
+      warning:  "Обнаружены отдельные признаки буллинга",
+      danger:   "Значительная доля буллинга в тексте",
+      critical: "Высокий уровень кибербуллинга",
+    },
+  },
+  en: {
+    headerTitle:      "Cyberbullying Detector",
+    headerSub:        "Diploma Project · 2025",
+    pageTitle:        "Text Analysis for Cyberbullying",
+    pageDesc:         "Enter text in Russian or English. The system will check each sentence and detect signs of cyberbullying.",
+    inputTitle:       "Enter text",
+    inputPlaceholder: "Type or paste your text here...",
+    charCount:        "{n} characters",
+    ctrlHint:         "Ctrl+Enter to analyze",
+    btnAnalyze:       "Analyze",
+    sideTitle:        "About the model",
+    siArch:           "Architecture",
+    siTask:           "Task",
+    siTaskVal:        "Binary classification: bullying / not bullying",
+    siData:           "Datasets",
+    siDataVal:        "Russian Toxic Comments (labeled.csv) + Cyberbullying Tweets (Kaggle)",
+    siMethod:         "Method",
+    siMethodVal:      "Text is split into sentences, each is classified individually",
+    siMetrics:        "Model metrics",
+    verdictLabel:     "Final verdict",
+    statPct:          "Bullying rate",
+    statDanger:       "Dangerous sentences",
+    statTotal:        "Total sentences",
+    colText:          "Sentence",
+    colStatus:        "Status",
+    colProb:          "Probability",
+    footer:           "Diploma Project · 2025",
+    statusBully:      "Bullying",
+    statusSafe:       "Safe",
+    verdicts: {
+      safe:     "No cyberbullying detected",
+      warning:  "Minor signs of bullying found",
+      danger:   "Significant bullying content",
+      critical: "High level of cyberbullying",
+    },
+  }
+};
+
+const T_KZ = {
+  headerTitle:      "Киберзорлықты анықтау жүйесі",
+  headerSub:        "Дипломдық жоба · 2025",
+  pageTitle:        "Мәтінді киберзорлыққа талдау",
+  pageDesc:         "Орыс немесе ағылшын тілінде мәтін енгізіңіз. Жүйе әр сөйлемді тексеріп, киберзорлық белгілерін анықтайды.",
+  inputTitle:       "Мәтін енгізіңіз",
+  inputPlaceholder: "Мәтінді осында енгізіңіз немесе қойыңыз...",
+  charCount:        "{n} таңба",
+  ctrlHint:         "Ctrl+Enter — талдау",
+  btnAnalyze:       "Талдау",
+  sideTitle:        "Модель туралы",
+  siArch:           "Архитектура",
+  siTask:           "Міндет",
+  siTaskVal:        "Екілік классификация: зорлық / зорлық емес",
+  siData:           "Деректер жинақтары",
+  siDataVal:        "Russian Toxic Comments (labeled.csv) + Cyberbullying Tweets (Kaggle)",
+  siMethod:         "Әдіс",
+  siMethodVal:      "Мәтін сөйлемдерге бөлінеді, әрқайсысы жеке классификацияланады",
+  siMetrics:        "Модель көрсеткіштері",
+  verdictLabel:     "Қорытынды үкім",
+  statPct:          "Зорлық үлесі",
+  statDanger:       "Қауіпті сөйлемдер",
+  statTotal:        "Барлық сөйлемдер",
+  colText:          "Сөйлем",
+  colStatus:        "Күй",
+  colProb:          "Ықтималдық",
+  footer:           "Дипломдық жоба · 2025",
+  statusBully:      "Зорлық",
+  statusSafe:       "Қауіпсіз",
+  verdicts: {
+    safe:     "Киберзорлық белгілері анықталмады",
+    warning:  "Зорлықтың жекелеген белгілері табылды",
+    danger:   "Мәтінде зорлықтың едәуір үлесі бар",
+    critical: "Киберзорлықтың жоғары деңгейі",
+  },
+};
+
+let lang = 'ru';
+let lastData = null;
+
+function setLang(l) {
+  lang = l;
+  document.getElementById('btnRU').classList.toggle('active', l === 'ru');
+  document.getElementById('btnEN').classList.toggle('active', l === 'en');
+  document.getElementById('btnKZ').classList.toggle('active', l === 'kz');
+  document.documentElement.lang = l;
+  if (l === 'kz') {
+    const t = T_KZ;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (t[key] !== undefined) el.textContent = t[key];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (t[key]) el.placeholder = t[key];
+    });
+    updateCount();
+    if (lastData) renderResults(lastData);
+    return;
+  }
+  const t = T[l];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (t[key] !== undefined) el.textContent = t[key];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (t[key]) el.placeholder = t[key];
+  });
+  updateCount();
+  if (lastData) renderResults(lastData);
+}
+
+function updateCount() {
+  const v = document.getElementById('inputText').value;
+  const t = lang === 'kz' ? T_KZ : T[lang];
+  const tpl = t.charCount;
+  document.getElementById('charCount').textContent = tpl.replace('{n}', v.length);
+}
+
+async function analyze() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) return;
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('btnText').style.display = 'none';
+  document.getElementById('spinner').style.display = 'block';
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
+    renderResults(data);
+  } catch(e) {
+    document.getElementById('errorBox').textContent = '⚠ ' + e.message;
+    document.getElementById('errorBox').style.display = 'block';
+  } finally {
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('btnText').style.display = 'inline';
+    document.getElementById('spinner').style.display = 'none';
+  }
+}
+
+function renderResults(data) {
+  lastData = data;
+  const t = lang === 'kz' ? T_KZ : T[lang];
+  const ICONS = { safe:'✅', warning:'⚠️', danger:'🔶', critical:'🚨' };
+
+  const card = document.getElementById('verdictCard');
+  card.className = 'verdict-card ' + data.verdict;
+  document.getElementById('verdictIcon').textContent = ICONS[data.verdict] || '❓';
+  document.getElementById('verdictText').textContent = t.verdicts[data.verdict] || data.verdict_text;
+
+  // Обновляем все подписи через data-i18n
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (t[key] !== undefined) el.textContent = t[key];
+  });
+
+  document.getElementById('sPct').textContent   = data.bully_percent + '%';
+  document.getElementById('sBully').textContent = data.bullying_sentences;
+  document.getElementById('sTotal').textContent = data.total_sentences;
+
+  const body = document.getElementById('tblBody');
+  body.innerHTML = '';
+  data.sentences.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'tbl-row' + (s.is_bullying ? ' bully' : '');
+    row.style.animation = `fadeUp 0.3s ease ${i * 0.03}s both`;
+    row.innerHTML = `
+      <div class="tbl-text">${esc(s.text)}</div>
+      <div class="tbl-status"><span class="sdot"></span>${s.is_bullying ? t.statusBully : t.statusSafe}</div>
+      <div class="tbl-prob">${s.prob_bullying}%</div>
+    `;
+    body.appendChild(row);
+  });
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') analyze();
+});
+</script>
+</body>
+</html>

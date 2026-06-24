@@ -1,0 +1,8 @@
+              precision    recall  f1-score   support
+
+   Безопасно       0.85      0.90      0.87      2166
+     Буллинг       0.89      0.84      0.86      2165
+
+    accuracy                           0.87      4331
+   macro avg       0.87      0.87      0.87      4331
+weighted avg       0.87      0.87      0.87      4331

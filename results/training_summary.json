@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-05-17T20:15:46.538838",
+  "model_name": "bert-base-multilingual-cased",
+  "hyperparameters": {
+    "max_len": 128,
+    "batch_size": 16,
+    "epochs": 3,
+    "learning_rate": 2e-05,
+    "seed": 42
+  },
+  "dataset": {
+    "ru_samples": 9652,
+    "en_samples": 12000,
+    "total": 21652,
+    "train": 15588,
+    "val": 1733,
+    "test": 4331
+  },
+  "metrics": {
+    "accuracy": 0.8695,
+    "f1": 0.8693,
+    "precision": 0.8729,
+    "recall": 0.8695,
+    "roc_auc": 0.9345
+  }
+}
