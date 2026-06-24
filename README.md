@@ -1,61 +1,80 @@
-# Детектор кибербуллинга — Дипломный проект
+# 🛡️ Жасанды интеллект негізінде кибербуллингті анықтау жүйесі
 
-## Структура проекта
+> Система автоматического обнаружения кибербуллинга на основе Multilingual BERT  
+> Дипломный проект · Алматинский университет энергетики и связи (АУЭС) · 2025
+
+---
+
+## 📌 О проекте
+
+Веб-система которая анализирует текст на русском и английском языке и определяет наличие кибербуллинга. Текст разбивается на предложения и каждое классифицируется отдельно с помощью обученной модели BERT.
+
+**Интерфейс доступен на трёх языках:** Русский · English · Қазақша
+
+> ⚠️ Казахский язык доступен только в интерфейсе. Модель обучена на русских и английских данных.
+
+---
+
+## 🏗️ Структура проекта
 
 ```
 project/
-├── train.py          ← обучение модели
-├── app.py            ← Flask сервер
-├── requirements.txt  ← зависимости
+├── train.py              ← обучение модели BERT
+├── app.py                ← Flask веб-сервер
+├── requirements.txt      ← зависимости Python
 ├── static/
-│   └── index.html    ← веб-интерфейс
-├── model/            ← создаётся после обучения
-└── results/          ← метрики, графики
+│   └── index.html        ← веб-интерфейс (RU/EN/KZ)
+├── model/                ← создаётся после обучения
+└── results/
+    ├── plots/            ← confusion matrix, ROC-кривая
+    └── training_summary.json
 ```
 
 ---
 
-## Шаг 1 — Установка зависимостей
+## ⚙️ Установка и запуск
+
+### 1. Клонируй репозиторий
+
+```bash
+git clone https://github.com/YOUR_USERNAME/cyberbullying-detector.git
+cd cyberbullying-detector
+```
+
+### 2. Создай виртуальное окружение
+
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Mac/Linux
+source venv/bin/activate
+```
+
+### 3. Установи зависимости
 
 ```bash
 pip install -r requirements.txt
 ```
 
----
+### 4. Скачай датасеты (положи в папку проекта)
 
-## Шаг 2 — Датасет (выбери один вариант)
+| Файл | Ссылка | Язык |
+|------|--------|------|
+| `labeled.csv` | [Kaggle — Russian Toxic Comments](https://www.kaggle.com/datasets/blackmoon/russian-language-toxic-comments) | 🇷🇺 Русский |
+| `cyberbullying_tweets.csv` | [Kaggle — Cyberbullying Classification](https://www.kaggle.com/datasets/andrewmvd/cyberbullying-classification) | 🇬🇧 Английский |
 
-### Вариант A: Реальный датасет (рекомендуется для диплома)
-
-1. Зарегистрируйся на [Kaggle](https://www.kaggle.com)
-2. Скачай датасет: https://www.kaggle.com/datasets/andrewmvd/cyberbullying-classification
-3. Распакуй файл `cyberbullying_tweets.csv` в папку проекта
-
-### Вариант B: Демо-данные (для быстрой проверки)
-
-Просто запусти `train.py` без датасета — он создаст демо-данные автоматически.
-
----
-
-## Шаг 3 — Обучение модели
+### 5. Обучи модель
 
 ```bash
 python train.py
 ```
 
-Что происходит:
-- Загружается BERT (bert-base-uncased)
-- Модель fine-tuned на 3 эпохи
-- Сохраняется в папку `./model/`
-- В `./results/` сохраняются: `metrics.json` + `metrics.png`
+Время обучения: ~2-3 часа на CPU, ~20-30 минут на GPU.
 
-Время обучения:
-- GPU: ~5-15 минут
-- CPU: ~30-90 минут
-
----
-
-## Шаг 4 — Запуск веб-сайта
+### 6. Запусти сайт
 
 ```bash
 python app.py
@@ -65,32 +84,79 @@ python app.py
 
 ---
 
-## Технологии (для диплома)
+## 🤖 Модель и технологии
+
+### Архитектура
+
+```
+Пользователь вводит текст
+        ↓
+Flask (app.py) разбивает на предложения
+        ↓
+BERT токенизатор → до 128 токенов
+        ↓
+bert-base-multilingual-cased → вероятность [0..1]
+        ↓
+Порог 0.85 → Буллинг / Безопасно
+        ↓
+Итоговый вердикт + % буллинга
+```
+
+### Стек технологий
 
 | Компонент | Технология |
-|-----------|-----------|
-| Модель | BERT (bert-base-uncased) |
-| Fine-tuning | HuggingFace Transformers |
-| Бэкенд | Python, Flask |
-| Фронтенд | HTML, CSS, JavaScript |
-| Датасет | Cyberbullying Classification (Kaggle) |
-
-## Метрики модели
-
-После обучения на полном датасете ожидаемые метрики:
-- Accuracy: ~90-93%
-- F1 (буллинг): ~0.88-0.92
+|---|---|
+| Модель | `bert-base-multilingual-cased` |
+| Фреймворк | PyTorch + HuggingFace Transformers |
+| Веб-сервер | Python Flask |
+| Фронтенд | HTML + CSS + JavaScript |
+| Датасеты | Kaggle (RU + EN) |
 
 ---
 
-## Архитектура
+## 📊 Датасеты
 
-```
-Пользователь → Веб-интерфейс → Flask API → BERT модель → Результат
-```
+| Датасет | Язык | Строк |
+|---|---|---|
+| Russian Toxic Comments (`labeled.csv`) | 🇷🇺 Русский | ~14 000 |
+| Cyberbullying Tweets (`cyberbullying_tweets.csv`) | 🇬🇧 Английский | ~47 000 |
 
-1. Пользователь вводит текст
-2. Фронтенд отправляет POST /api/analyze
-3. Flask передаёт текст в BERT токенизатор
-4. BERT возвращает вероятности классов [безопасный, буллинг]
-5. Результат отображается с уровнем уверенности
+После балансировки итоговая обучающая выборка: **~21 600 примеров** (50% безопасных / 50% буллинг)
+
+---
+
+## 📈 Метрики модели
+
+| Метрика | Значение |
+|---|---|
+| Accuracy | ~87% |
+| F1-score | ~0.87 |
+| ROC-AUC | ~0.93 |
+| Порог классификации | 0.85 |
+
+---
+
+## 🌐 Функциональность сайта
+
+- ✅ Анализ текста по предложениям
+- ✅ Поддержка русского и английского языков
+- ✅ Интерфейс на трёх языках (RU / EN / ҚАЗ)
+- ✅ Четыре уровня вердикта (безопасно / внимание / опасно / критично)
+- ✅ Вероятность буллинга для каждого предложения
+- ✅ Мгновенное переключение языка интерфейса
+
+---
+
+## 📚 Использованная литература
+
+1. Goodfellow I., Bengio Y., Courville A. Deep Learning. – MIT Press, 2016.
+2. Devlin J. et al. BERT: Pre-training of Deep Bidirectional Transformers. – Google AI, 2019.
+3. Wolf T. et al. HuggingFace Transformers: State-of-the-Art NLP. – EMNLP, 2020.
+4. Чио Ч., Фримэн Д. Машинное обучение и безопасность. – 2020.
+5. Kaggle Inc. Russian Language Toxic Comments Dataset. – 2019.
+
+---
+
+## 👨‍💻 Автор
+
+Дипломный проект · АУЭС · 2025
